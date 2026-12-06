@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# 모델 가중치 · 대용량 데이터
+*.pth
+*.pt
+*.pkl
+
+# 개인 설정 · 비밀번호
+secrets.h
+.env
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
