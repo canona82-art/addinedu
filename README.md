@@ -1,31 +1,38 @@
 # VLA 모방학습 기반 Physical AI 엔지니어 양성과정 프로젝트
 
 > 국비지원 부트캠프 (addinedu · 고용노동부 KDT) · 2026.06 – 2026.12
-> 교육 동기 + Pinklab 강사진과 협업해 진행한 3개 프로젝트의 코드와 시연 영상입니다.
+> 교육 동기 + Pinklab 강사진과 협업해 진행한 4개 프로젝트의 코드와 시연 영상입니다.
 
-📄 **포트폴리오 PDF:** [VLA 모방학습 기반 Physical AI 엔지니어 양성과정 포트폴리오.pdf](./VLA%20모방학습%20기반%20Physical%20AI%20엔지니어%20양성과정%20포트폴리오.pdf)
+📄 **포트폴리오 PDF:** [VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf](./VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf)
 
 | # | 프로젝트 | 핵심 기술 | 코드 | 영상 |
 |---|---|---|---|---|
 | 1 | **IoT** · ESP32 스마트 주차 시스템 | ESP32, C++, TCP 바이너리 프로토콜, RFID | [src/1. IOT](./src/1.%20IOT) | [동영상/1. IOT](./동영상/1.%20IOT) |
 | 2 | **Deep Learning** · AI 보행 분석 및 질환 진단 | YOLOv8-Pose, LSTM, OvR 앙상블, PyTorch | [src/2. DEEPLEARNING](./src/2.%20DEEPLEARNING) | [동영상/2. DEEPLEARNING](./동영상/2.%20DEEPLEARNING) |
 | 3 | **자율주행** · Pinky 서비스 로봇 (라이다 기반 SLAM) | ROS2 Jazzy, Nav2, YOLOv8n, Raspberry Pi 5 | [src/3. SLAM](./src/3.%20SLAM) | [동영상/3. SLAM](./동영상/3.%20SLAM) |
+| 4 | **농업 로봇** · 감귤 과수원 운반로봇 2대 관제 | ROS 2 Jazzy, Nav2 멀티 로봇, HTTP API, HTML/JS | [src/4. orchard-robot-fleet](./src/4.%20orchard-robot-fleet) | [동영상/4. orchard-robot-fleet](./동영상/4.%20orchard-robot-fleet) |
 
 ```
 .
 ├── README.md
-├── VLA 모방학습 기반 Physical AI 엔지니어 양성과정 포트폴리오.pdf
+├── VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf
 ├── src/
 │   ├── 1. IOT/            parking.h, smart_parking.cpp, TCP_RFID.ino
 │   ├── 2. DEEPLEARNING/   gait_analyzer.py, inference_ovr_gait.py, webcam_gait_analysis.py
-│   └── 3. SLAM/
-│       ├── yolo_avoidance/   yolo_detector_node.py, dynamic_router_node.py
-│       ├── wall_cleaning/    cleaning_runner.py, make_wall_path.py, wall_path.yaml, nav2_params_cleaning.yaml
-│       └── launch_restore/   bringup_launch.xml, navigation_launch.xml
+│   ├── 3. SLAM/
+│   │   ├── yolo_avoidance/   yolo_detector_node.py, dynamic_router_node.py
+│   │   ├── wall_cleaning/    cleaning_runner.py, make_wall_path.py, wall_path.yaml, nav2_params_cleaning.yaml
+│   │   └── launch_restore/   bringup_launch.xml, navigation_launch.xml
+│   └── 4. orchard-robot-fleet/   (자체 README 포함)
+│       ├── pc/        fleet_manager.py, add_robots_layer.py, Nav2 launch·params, ui/manager.html, ui/worker.html
+│       ├── robot/     ns_bringup.launch.xml, udev 규칙
+│       ├── maps/      AMCL용 · 주행용 지도
+│       └── docs/img/  README 그림
 └── 동영상/
     ├── 1. IOT/
     ├── 2. DEEPLEARNING/
-    └── 3. SLAM/
+    ├── 3. SLAM/
+    └── 4. orchard-robot-fleet/   대기_3배속.mp4, 호출_운반_3배속.mp4
 ```
 
 ---
@@ -169,5 +176,31 @@ python3 cleaning_runner.py wall_path.yaml            # --loops 2, --no-led
 
 ---
 
+## 4. 농업 로봇 · 감귤 과수원 운반로봇 2대 관제
+
+감귤 수확·선별 로봇 팀 프로젝트(5인) 중 **관제 UI · 작업자 앱 · 운반로봇 2대(Vic Pinky)의 자율주행과 관제**를 맡았습니다. 관리자 화면에서 [배정 전송]을 누르면 두 로봇이 차례로 대기장소로 이동하고, 작업자가 휴대폰 앱으로 호출하면 D1이 와서 바구니를 싣고 선별장까지 자율주행합니다.
+
+**환경:** PC(Ubuntu 24.04, ROS 2 Jazzy, Nav2 × 2) + 로봇 2대(Raspberry Pi 5, ZLAC 모터, RPLIDAR C1), 관제 서버 `fleet_manager.py`(HTTP 8090), 관리자 `manager.html` · 작업자 `worker.html`
+
+### 핵심 기술
+- **지도 분리:** 위치 추정(AMCL)은 실제 벽 지도, 길 찾기(costmap)는 다닐 구역 + 10 cm 가상벽 지도
+- **로봇 구조에 맞춘 Nav2:** 앞바퀴 구동이라 비대칭 footprint, inflation 1.0 m, RotationShim + Regulated Pure Pursuit
+- **하이브리드 주행:** 넓은 곳은 Nav2, 문·좁은 통로는 직진(20 Hz 보정)·제자리 회전, 직진 중 라이다 안전 정지(앞 35 cm)
+- **2대 운용 규칙:** 순차 출발(문은 한 대씩), 충전소 배치, 복귀 순서, 접근 감시(0.8 m), 통신 감시(TF 1.5초)
+- **화면 연동:** 두 화면이 `GET /api/state`를 0.4초마다 읽어 로봇 위치와 도착 알림 표시
+
+### 어려움과 극복
+| 문제 | 원인 | 해결 |
+|---|---|---|
+| 모퉁이에서 안쪽 벽으로 파고듦 | 최단 경로 + DWB 경로 이탈 | inflation 1.0 m, RotationShim + RPP |
+| 회전하다 벽에 부딪힘 | 앞바퀴 구동인데 대칭 footprint | 비대칭 footprint, 회전 지점 고정 |
+| 문 통과 때 문틀에 걸림 · 직후 경로 실패 | Nav2 경로가 문 중심에서 치우침 | 문 중심선 직진 → 비스듬히 직진 후 Nav2 |
+| 호출 직진이 바깥으로 치우침 | 가상벽 지도로 AMCL | AMCL용·주행용 지도 분리 |
+| 2대 배정 때 충전소에서 실패 | 옆 로봇·벽 때문에 틀 공간 없음 | D1 직진, D2는 넓은 곳에서 옆 이동 |
+
+설치·실행 순서, API, 좌표는 [src/4. orchard-robot-fleet/README.md](./src/4.%20orchard-robot-fleet/README.md)에 정리했습니다.
+
+---
+
 ## 기술 스택
-`C++` `Arduino(ESP32)` `Python` `PyTorch` `YOLOv8` `OpenCV` `ROS2 Jazzy` `Nav2` `Raspberry Pi 5` `TCP/UDP`
+`C++` `Arduino(ESP32)` `Python` `PyTorch` `YOLOv8` `OpenCV` `ROS2 Jazzy` `Nav2` `Raspberry Pi 5` `TCP/UDP` `HTTP REST API` `HTML/JavaScript`

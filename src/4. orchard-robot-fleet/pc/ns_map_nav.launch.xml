@@ -1,0 +1,20 @@
+<launch>
+  <!-- 12-15: 주행 영역(가상벽) 지도를 /<ns>/map_nav 로 따로 띄움.
+       AMCL 은 ns_nav2.launch.xml 의 map:= (실제 벽 지도, final_map_1214_loc) 을 쓰고,
+       global/local costmap 은 이 map_nav 를 씀 (add_robots_layer.py 가 map_topic 을 바꿔 둠).
+       실행: ros2 launch ~/multi/ns_map_nav.launch.xml ns:=robot1 -->
+  <arg name="ns" default="robot1"/>
+  <arg name="nav_map" default="$(env HOME)/maps/final_map_1214_nav2.yaml"/>
+  <group>
+    <push-ros-namespace namespace="$(var ns)"/>
+    <node pkg="nav2_map_server" exec="map_server" name="map_server_nav" output="screen">
+      <param name="yaml_filename" value="$(var nav_map)"/>
+      <param name="topic_name" value="map_nav"/>
+      <param name="frame_id" value="map"/>
+    </node>
+    <node pkg="nav2_lifecycle_manager" exec="lifecycle_manager" name="lifecycle_manager_mapnav" output="screen">
+      <param name="autostart" value="true"/>
+      <param name="node_names" value="['map_server_nav']"/>
+    </node>
+  </group>
+</launch>

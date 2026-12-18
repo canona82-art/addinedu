@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+# ROS 빌드·로그
+build/
+install/
+log/
+# add_robots_layer.py 가 만드는 로봇별 설정 (원본 nav2_params_ns.yaml 에서 다시 만들 수 있음)
+pc/nav2_params_robot*.yaml
+# 영상·큰 파일
+*.mp4
+*.mov
+*.gif
+# 개인 설정
+.vscode/
+.idea/
+*.swp

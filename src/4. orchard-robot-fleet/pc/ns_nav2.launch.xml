@@ -1,0 +1,25 @@
+<launch>
+  <!-- 로봇 한 대의 Nav2 (PC 에서 실행). 로봇마다 한 번씩:
+       ros2 launch ~/multi/ns_nav2.launch.xml ns:=robot1 map:=$HOME/maps/final_map_1214_amcl.yaml params_file:=$HOME/multi/nav2_params_robot1.yaml
+       map 은 AMCL(위치 추정)용 실제 벽 지도. 길 찾기용 지도는 ns_map_nav.launch.xml 이 /<ns>/map_nav 로 따로 띄움 -->
+  <arg name="ns" default="robot1"/>
+  <arg name="map" default="$(env HOME)/maps/final_map_1214_amcl.yaml"/>
+  <arg name="params_file" default="$(env HOME)/multi/nav2_params_ns.yaml"/>
+  <group>
+    <include file="$(env HOME)/multi/localization_ns.launch.xml">
+      <arg name="namespace" value="$(var ns)"/>
+      <arg name="map" value="$(var map)"/>
+      <arg name="params_file" value="$(var params_file)"/>
+      <arg name="use_composition" value="False"/>
+      <arg name="lifecycle_nodes" value="['map_server', 'amcl']"/>
+    </include>
+  </group>
+  <group>
+    <include file="$(find-pkg-share vicpinky_navigation)/launch/navigation_launch.xml">
+      <arg name="namespace" value="$(var ns)"/>
+      <arg name="params_file" value="$(var params_file)"/>
+      <arg name="use_composition" value="False"/>
+      <arg name="lifecycle_nodes" value="['controller_server', 'planner_server', 'behavior_server', 'bt_navigator', 'waypoint_follower', 'velocity_smoother']"/>
+    </include>
+  </group>
+</launch>

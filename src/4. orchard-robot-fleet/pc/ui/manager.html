@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrchardOps 관제 · 관리자 (시연)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F4F6F3;color:#18231C;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+a{color:#1F5A38}
+.wrap{display:flex;min-height:100vh;flex-wrap:wrap}
+.side{width:240px;background:#16241C;color:#E8EFE9;padding:20px 14px;display:flex;flex-direction:column;gap:6px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.side .item{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;color:#D3DFD6;background:none;border:0;text-align:left;width:100%}
+.side .item.on{background:#2E7D4F;color:#fff;font-weight:700}
+.side .item i{width:6px;height:6px;border-radius:50%;background:#5C7465}
+.side .item.on i{background:#fff}
+.estop{height:52px;border:0;border-radius:10px;background:#C2410C;color:#fff;font-size:16px;font-weight:700}
+main{flex:999 1 560px;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:24px}
+h2{margin:0;font-size:16px}
+.muted{color:#5B6A60;font-size:14px}
+.small{color:#5B6A60;font-size:12px}
+.card{background:#fff;border:1px solid #DDE3DC;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid #C9D2CB;background:#fff;color:#18231C;font-size:14px}
+.btn.pri{background:#2E7D4F;border-color:#2E7D4F;color:#fff;font-weight:700}
+.btn.out{border-color:#2E7D4F;color:#1F5A38;font-weight:700}
+.btn.danger{border-color:#C2410C;color:#C2410C;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.kpi b{font-size:30px}
+.pill{padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.bar{height:8px;border-radius:4px;background:#E6EBE6;overflow:hidden}
+.bar i{display:block;height:8px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+th{text-align:left;color:#5B6A60;padding:8px;border-bottom:1px solid #DDE3DC;font-weight:500}
+td{padding:8px;border-bottom:1px solid #EEF1ED}
+.scroll{overflow-x:auto}
+.map{position:relative;width:100%;min-width:560px;height:520px;background:#EEF3EC;border-radius:10px;overflow:hidden}
+.map .ab,.dmap .ab{position:absolute;box-sizing:border-box}
+.tree{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%}
+.mk{position:absolute;display:flex;align-items:center;gap:4px;transform:translate(-11px,-11px);transition:left 1s linear,top 1s linear}
+.mk span:first-child{width:22px;height:22px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mk span:last-child{font-size:11px;font-weight:700;background:rgba(255,255,255,.92);padding:1px 4px;border-radius:4px}
+.legend{position:absolute;left:2%;bottom:8px;display:flex;flex-wrap:wrap;gap:12px;font-size:11px;background:rgba(255,255,255,.92);padding:4px 10px;border-radius:6px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend i{width:10px;height:10px;display:inline-block}
+.alert{display:flex;gap:10px;padding:10px;border-radius:8px;font-size:13px}
+.alert i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%}
+.sel{text-align:left;padding:12px;border-radius:10px;border:1px solid #DDE3DC;background:#fff;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#18231C;width:100%}
+.sel.on{border:2px solid #2E7D4F;background:#EEF7F1}
+.toast{position:fixed;right:24px;bottom:24px;background:#18231C;color:#fff;border-radius:10px;padding:12px 16px;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9;max-width:420px}
+.toast.show{opacity:1;transform:none}
+.demo{font-size:11px;color:#A9BDB0;border:1px solid #3B5244;border-radius:6px;padding:1px 6px;margin-left:auto}
+@media (max-width:820px){.side{width:100%;flex-direction:row;flex-wrap:wrap}.side .item{width:auto}.brand{width:100%;padding-bottom:6px}.side .spacer,.side .admin{display:none}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="side" id="side"></nav>
+<main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== 시연용 관리자 UI — 서버 연결 없음. 모든 데이터는 예시 ===== */
+const G='#2E7D4F', B='#2563EB', P='#7C3AED', O='#D97706';
+const S = { page:'dashboard', work:'run', zone:'D', routeGen:false, sent:false, acks:null, robot:'H1', sorting:true, t:0, dSent:false };
+const PAGES=[['dashboard','대시보드'],['assign','작업 할당·동선'],['robots','로봇 관제'],['sorting','선별 현황'],['report','작업 리포트']];
+const ROBOTS=[
+ {id:'H1',kind:'수확',kc:G,state:'수확 중 · B-2열',bat:78,link:'0.08s',load:'100%',pose:'(-6.2, 4.1, 180°)',speed:'0.00 m/s',task:'B구역 동선 21/32'},
+ {id:'H2',kind:'수확',kc:G,state:'충전 중',bat:18,link:'0.10s',load:'0%',pose:'충전 슬롯 2',speed:'0.00 m/s',task:'— (자동 복귀)'},
+ {id:'H3',kind:'수확',kc:G,state:'일시정지(통신)',bat:64,link:'두절 12s',load:'45%',pose:'(-11.0, -6.3, 90°)',speed:'0.00 m/s',task:'C구역 동선 5/16'},
+ {id:'H4',kind:'수확',kc:G,state:'수확 중 · C-1열',bat:81,link:'0.09s',load:'62%',pose:'(-14.1, -3.8, 0°)',speed:'0.12 m/s',task:'C구역 동선 9/16'},
+ {id:'D1',kind:'운반',kc:B,state:'복귀 중',bat:71,link:'0.07s',load:'0 / 3',pose:'(-2.0, 0.4, 0°)',speed:'0.30 m/s',task:'대기 위치로'},
+ {id:'D2',kind:'운반',kc:B,state:'호출 이동 (H1)',bat:55,link:'0.09s',load:'1 / 3',pose:'(-4.8, 2.0, 90°)',speed:'0.28 m/s',task:'호출 #45 · 도착 1분'},
+ {id:'S1',kind:'선별',kc:P,state:'선별 중',bat:100,link:'0.02s',load:'바구니 2',pose:'선별장',speed:'—',task:'바구니 #88 · 34/52개'}];
+/* 로봇 관제 탭 전용 (D구역 시연 구성) */
+const RCTL=[
+ {id:'H1',kind:'수확',kc:G,state:'수확 중 · D-3열',bat:78,link:'0.08s',task:'D구역 3열 수확 중',stat:['오늘 수확','212개'],up:'3h 08m'},
+ {id:'D1',kind:'운반',kc:B,state:'대기 중',bat:71,link:'0.07s',task:'대기장소 대기',stat:['적재','0 / 3'],up:'2h 41m'},
+ {id:'D2',kind:'운반',kc:B,state:'대기 중',bat:55,link:'0.09s',task:'대기장소 대기',stat:['적재','0 / 3'],up:'2h 37m'},
+ {id:'S1',kind:'선별',kc:P,state:'선별 중',bat:92,link:'0.02s',task:'선별 중',stat:['오늘 수확','412개'],up:'3h 02m'},
+ {id:'S2',kind:'선별',kc:P,state:'선별 중',bat:88,link:'0.02s',task:'선별 중',stat:['오늘 수확','389개'],up:'2h 55m'}];
+/* ===== 실제 로봇 연결 (fleet_manager.py 가 이 파일을 http://<PC>:8090/manager 로 열 때만) =====
+   D1 = robot1, D2 = robot2. 나머지(H1·S1·S2·김철수)는 시연 데이터 그대로 */
+const LIVE={on:false, st:null, map:{D1:'robot1',D2:'robot2'}, arrivedMsg:false, prev:{}, alerts:[]};
+const KO_ST={idle:'대기(정지)',hold:'출발 대기',to_wait:'대기장소로 이동',at_wait:'대기장소 도착',to_home:'출발 위치로 복귀',
+  to_call:'호출 위치로 이동',at_call:'호출 위치 도착',to_sort:'선별장으로 이동',at_sort:'선별장 도착',to_dest:'목적지로 이동',to_queue:'대기 지점으로 이동',at_queue:'대기 지점 도착',paused:'일시정지',failed:'실패'};
+/* 실제 지도(m) → D구역 그림(%) : 대략 맞춤. 출발 위치는 충전소 쪽(오른쪽 위), 문2를 지나 대기장소 상자로 */
+function interp(v,P){ if(v<=P[0][0])return P[0][1]+(v-P[0][0])*(P[1][1]-P[0][1])/(P[1][0]-P[0][0]);
+  for(let i=0;i<P.length-1;i++){const [a,A]=P[i],[b,B2]=P[i+1]; if(v<=b) return A+(v-a)*(B2-A)/(b-a);}
+  const n=P.length; return P[n-1][1]+(v-P[n-1][0])*(P[n-1][1]-P[n-2][1])/(P[n-1][0]-P[n-2][0]); }
+function realToD(x,y){   /* 작업자 앱과 같은 식. ㄷ자 왼쪽 띠 = 그림의 가운데 통로, 위 구역(선별장) = 그림의 선별장 */
+  let X=interp(x,[[-6.5,21],[-5.5,34],[-4.1,47],[0,70],[0.55,76],[1.15,88],[2.2,98]]);
+  const Y=interp(-y,[[-3.0,5],[-2.325,14],[0,42],[0.65,50.5],[1.65,57],[3.6,64.5],[7.38,90],[9.5,97]]);
+  if(x<-3.8){ const band=28+(x+5.5)*10, k=Math.max(0,Math.min(1,(-1.2-y)/0.45)); X=X*(1-k)+band*k; }
+  return [Math.max(1,Math.min(99,X)),Math.max(1,Math.min(99,Y))];
+}
+/* 상태가 바뀔 때 알림 (선별장 도착 등) */
+function liveEvents(){
+  let changed=false;
+  ['D1','D2'].forEach(d=>{const R=liveRobot(d); if(!R) return; const prev=LIVE.prev[d], st=R.state; if(prev===st) return;
+    LIVE.prev[d]=st; changed=true; if(prev===undefined) return;
+    const job=LIVE.st.job, nb=job&&job.robot===LIVE.map[d]?job.baskets:null;
+    const t=new Date(), at=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    const E={to_call:[`${d} 호출 위치로 이동`,`김철수 호출${nb?' · 바구니 '+nb+'개':''}`,'#F1F4F1','#2563EB'],
+      at_call:[`${d} 김철수 앞 도착`,'적재 후 작업자 앱에서 [보내기] 대기','#F1F4F1','#1F5A38'],
+      to_sort:[`${d} 선별장으로 출발`,'아래 통로 → 문3 → 오른쪽 통로 → 문1','#F1F4F1','#2563EB'],
+      at_sort:[`${d} 선별장 도착`,`바구니${nb?' '+nb+'개':''} 하차 · 선별 시작 가능`,'#E7F4EC','#1F5A38'],
+      failed:[`${d} 이동 실패`,'로봇 주변 확인 후 [정지] → 다시 명령','#FDEBD3','#C2410C']}[st];
+    if(E){ LIVE.alerts.unshift([E[0]+' · '+at,E[1],E[2],E[3]]); LIVE.alerts=LIVE.alerts.slice(0,6); toast(E[0]+(st==='at_sort'?' — '+E[1]:'')); }
+  });
+  return changed;
+}
+function liveRctl(r){ /* 로봇 관제 표·카드: D1·D2 는 실제 상태로 */
+  const R=LIVE.on&&LIVE.map[r.id]?liveRobot(r.id):null; if(!R) return r;
+  const lag=R.age>1.0?'끊김 '+R.age.toFixed(1)+'s':(R.lag+R.age).toFixed(2)+'s';
+  return Object.assign({},r,{state:(KO_ST[R.state]||R.state)+(R.step?' · '+R.step:''),link:lag,task:R.pose?`(${R.pose[0].toFixed(2)}, ${R.pose[1].toFixed(2)})`:'위치 없음'});
+}
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)}); return r.json();
+}
+async function livePoll(){
+  try{
+    const st=await api('/api/state'); const was=LIVE.on; LIVE.on=true; LIVE.st=st;
+    const changed=liveEvents();
+    if(!was||(changed&&S.page!=='assign')) render();
+    liveUpdate();
+  }catch(e){ if(LIVE.on){LIVE.on=false;render();} }
+  setTimeout(livePoll,400);
+}
+function liveRobot(d){ return LIVE.st&&LIVE.st.robots[LIVE.map[d]]; }
+function liveUpdate(){
+  ['D1','D2'].forEach(d=>{const R=liveRobot(d); ['dmk-','dash-dmk-'].forEach(pre=>{const el=document.getElementById(pre+d);
+    if(!el)return; if(R&&R.pose){const [x,y]=realToD(R.pose[0],R.pose[1]);el.style.left=x+'%';el.style.top=y+'%';el.style.display='flex';} else el.style.display='none';});});
+  const bar=document.getElementById('livebar'); if(bar) bar.innerHTML=liveBarText();
+  const both=['D1','D2'].map(liveRobot).filter(Boolean);
+  if(S.dSent&&both.length&&both.every(R=>R.state==='at_wait')){ if(!LIVE.arrivedMsg){LIVE.arrivedMsg=true;toast('D1 · D2 대기장소 도착 (실제 로봇)');} }
+}
+function liveBarText(){
+  if(!LIVE.st) return '연결 중…';
+  return ['D1','D2'].map(d=>{const R=liveRobot(d); if(!R) return `<span><b>${d}</b> 관제 대상 아님</span>`;
+    const late=R.age>1.0?`<b style="color:#C2410C">끊김 ${R.age.toFixed(1)}s</b>`:`<span style="color:${R.lag+R.age<0.5?'#1F5A38':'#B45309'}">${(R.lag+R.age).toFixed(2)}s</span>`;
+    return `<span><b>${d}</b>(${LIVE.map[d]}) ${KO_ST[R.state]||R.state}${R.step?' · 단계 '+R.step:''}${R.pose?'':' · 위치 없음'} · ${late}</span>`;}).join('')
+    +(LIVE.st.log&&LIVE.st.log[0]?`<div class="small" style="margin-top:4px">최근: ${LIVE.st.log[0]}</div>`:'');
+}
+const toast=(m)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400);};
+
+/* ---------- 과수원 지도 ---------- */
+function orchardMap(mode){
+  const Z=[['A구역',4,6,32],['B구역',43,6,32],['C구역',4,56,32],['D구역',43,56,22]], W=34,H=36;
+  let h='<div class="map"><div class="ab" style="left:2%;top:44%;width:96%;height:10%;background:#E4DCCB"></div><div class="ab" style="left:38.5%;top:4%;width:3%;height:90%;background:#E4DCCB"></div><div class="ab" style="left:3%;top:46.5%;font-size:11px;color:#6B5E44">이동 통로</div>';
+  Z.forEach(([n,l,t])=>{const sel=mode==='assign'&&n===({A:'A구역',B:'B구역',C:'C구역',D:'D구역'})[S.zone];
+    h+=`<div class="ab" style="left:${l}%;top:${t}%;width:${W}%;height:${H}%;border:${sel?'2px solid #2E7D4F':'1px solid #CFD8D0'};border-radius:8px;background:${sel?'#DCEFE2':'#F7FAF6'}"><span style="position:absolute;left:8px;top:4px;font-size:12px;font-weight:700">${n}</span></div>`;});
+  Z.forEach(([n,l,t,done])=>{for(let r=0;r<4;r++)for(let c=0;c<8;c++){const i=r*8+c;let col='#B8C2BB';if(i<done)col=G;else if(i<done+3&&done>0)col=O;
+    h+=`<div class="tree" style="left:${l+(c+.5)/8*W}%;top:${t+6+(r+.5)/4*(H-8)}%;background:${col}"></div>`;}});
+  h+='<div class="ab" style="left:81%;top:6%;width:17%;height:36%;border-radius:8px;background:#EDE7F8;border:1px solid #C9B8EE;padding:8px;font-size:12px"><b style="color:#5B2BB5">선별장</b><div class="small">하차 위치 2곳</div></div>';
+  h+='<div class="ab" style="left:81%;top:58%;width:17%;height:34%;border-radius:8px;background:#E3ECFB;border:1px solid #B5C9EE;padding:8px;font-size:12px"><b style="color:#1D4FB8">충전소 · 보관창고</b><div class="small">충전 슬롯 4</div></div>';
+  if(mode==='assign'&&S.routeGen){const zx={A:[6,36,6],B:[45,75,6],C:[6,36,56],D:[45,75,56]}[S.zone];
+    [[0,0],[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[0,3]].forEach(([a,r],i)=>{h+=`<div class="ab" style="left:${a?zx[1]:zx[0]}%;top:${zx[2]+6+r*9}%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#1F5A38;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">${i+1}</div>`;});}
+  const w=Math.sin(S.t/3)*1.5, w2=Math.cos(S.t/4)*1.5;
+  let M=[['H1',63+w,74,G,'4px'],['김철수',56+w2,83,O,'50%'],['D2',50,49,B,'4px'],['D1',57,49,B,'4px'],['S1',85,28,P,'4px'],['S2',92,28,P,'4px']];
+  if(mode==='assign') M=[];
+  if(mode==='delivery') M=M.concat([['호출① H1',64,34,'#C2410C','50%'],['호출② 김철수',22,56,'#C2410C','50%']]);
+  M.forEach(([n,x,y,c,r])=>{h+=`<div class="mk" style="left:${x}%;top:${y}%"><span style="background:${c};border-radius:${r}"></span><span>${n}</span></div>`;});
+  h+=`<div class="legend">${[['완료',G,'50%'],['진행 중',O,'50%'],['미착수','#B8C2BB','50%'],['수확로봇',G,'2px'],['운반로봇',B,'2px'],['선별로봇',P,'2px'],['작업자',O,'50%']].map(([t,c,r])=>`<span><i style="background:${c};border-radius:${r}"></i>${t}</span>`).join('')}</div></div>`;
+  return h;
+}
+
+/* ---------- 화면들 ---------- */
+function dashboard(){
+  const st={idle:['대기','#E6EBE6','#2B3A31'],run:['진행 중','#DCEFE2','#1F5A38'],pause:['일시정지','#FDEBD3','#8A4B0B'],done:['종료','#E6EBE6','#2B3A31']}[S.work];
+  const kpis=[['전체 진행률','96%','수목 108그루 중 104그루 완료',G],['오늘 수확량','1,240개','대과 59% · 소과 33% · 상처 8%','#18231C'],['가동 로봇','5 / 5','수확 1 · 운반 2 · 선별 2','#18231C'],['미확인 알림','2','적재 80% 1 · 상자 만재 1','#C2410C']];
+  const zones=[['A구역','완료 32/32',100,G],['B구역','완료 32/32',100,G],['C구역','완료 32/32',100,G],['D구역','진행 중 8/12',67,O]];
+  const al0=[['H1 적재함 80% 도달','D구역 3열 · 운반로봇 D2 호출 예정','#FDF3E2',O],['S1 소과 상자 만재','선별장 · 상자 교체 필요','#FDF3E2',O],['D1 · D2 대기장소 도착','D구역 대기장소에서 대기 중','#F1F4F1','#5B6A60'],['D구역 작업 배정 완료','H1 · S1 · S2 · D1 · D2 · 김철수 수신 확인','#F1F4F1','#5B6A60']];
+  const al=LIVE.on?LIVE.alerts.concat(al0.slice(0,2)).slice(0,5):al0;
+  return `<div class="between"><div><h1>작업 대시보드</h1><div class="row muted" style="margin-top:4px"><span class="pill" style="background:${st[1]};color:${st[2]}">${st[0]}</span>작업 #12 · 사과(부사) · 09:00 시작</div></div>
+   <div class="row"><button class="btn pri" data-a="work" data-v="run">작업 시작</button><button class="btn" data-a="work" data-v="pause">일시정지</button><button class="btn" data-a="work" data-v="run">재개</button><button class="btn danger" data-a="work" data-v="done">작업 종료</button></div></div>
+  <div class="kpis">${kpis.map(k=>`<div class="card kpi"><span class="small" style="font-size:13px">${k[0]}</span><b style="color:${k[3]}">${k[1]}</b><span class="small">${k[2]}</span></div>`).join('')}</div>
+  <div class="cols"><div class="card" style="flex:3 1 560px;min-width:0"><div class="between"><h2>과수원 실시간 현황</h2><span class="small">로봇 위치 1초 · 작업자 GPS 5초 갱신 (시연)</span></div><div class="scroll" id="mapbox">${orchardMap('monitor')}</div></div>
+   <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px">
+    <div class="card"><h2>구역별 진행</h2>${zones.map(z=>`<div><div class="between" style="font-size:13px"><b>${z[0]}</b><span class="small" style="font-size:13px">${z[1]}</span></div><div class="bar" style="margin-top:4px"><i style="width:${z[2]}%;background:${z[3]}"></i></div></div>`).join('')}</div>
+    <div class="card"><div class="between"><h2>이상 알림</h2><span style="font-size:12px;color:#C2410C;font-weight:700">미확인 2</span></div>${al.map(a=>`<div class="alert" style="background:${a[2]}"><i style="background:${a[3]}"></i><div><b>${a[0]}</b><div class="small" style="font-size:13px">${a[1]}</div></div></div>`).join('')}</div></div></div>
+  <div class="card"><div class="between"><h2>로봇 상태</h2><a href="#" data-a="page" data-v="robots" style="font-size:13px">로봇 관제로 이동 →</a></div><div class="scroll"><table><tr><th>ID</th><th>종류</th><th>상태</th><th>배터리</th><th>현재 작업</th><th>통신</th></tr>
+   ${RCTL.map(liveRctl).map(r=>`<tr><td><b>${r.id}</b></td><td style="color:${r.kc};font-weight:700">${r.kind}</td><td>${r.state}</td><td style="color:${r.bat<=20?'#C2410C':'#18231C'};font-weight:700">${r.bat}%</td><td>${r.task}</td><td style="color:${G}">${r.link}</td></tr>`).join('')}</table></div></div>`;
+}
+
+/* ---------- D구역 (실제 교실 시연 구역) 지도 ---------- */
+/* 좌표 = 지도 상자 안 % (첨부 그림 비율 그대로). 운반로봇은 충전소 → 대기장소로 시간차 이동 */
+const DMOVE = {
+  D1:{path:[[76,14],[76,50.5],[34,50.5]], delay:0},     // robot1: 출발 위치(칸막이 벽 쪽)에서 먼저, 문2 지나 안쪽(왼쪽) 자리
+  D2:{path:[[88,14],[88,50.5],[47,50.5]], delay:3200}   // robot2: 앞 로봇이 나간 뒤 출발, 오른쪽 자리
+};
+const DSPEED = 14;   // %/초
+let dAnim = null, dStart = 0;
+function dPos(id, t){
+  const m=DMOVE[id]; let d=Math.max(0,(t-m.delay)/1000*DSPEED);
+  for(let i=0;i<m.path.length-1;i++){const [x1,y1]=m.path[i],[x2,y2]=m.path[i+1],L=Math.hypot(x2-x1,y2-y1);
+    if(d<=L){const k=d/L;return [x1+(x2-x1)*k,y1+(y2-y1)*k,false];} d-=L;}
+  const e=m.path[m.path.length-1]; return [e[0],e[1],true];
+}
+function dRobot(id,x,y,c,r,label){return `<div class="mk" id="${dRobot.pre}dmk-${id}" style="left:${x}%;top:${y}%;transition:none"><span style="background:${c};border-radius:${r}"></span><span>${label}</span></div>`;}
+dRobot.pre='';
+function dzoneMap(dash){
+  dRobot.pre=dash?'dash-':'';
+  const route=!dash&&S.routeGen, show=dash||S.dSent;
+  const line=(x,y,w,h)=>`<div class="ab" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:#8A948C"></div>`;
+  const tx=[17,37,56], ty=[60,68,78,88];
+  let h=`<div class="dmap" style="position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:270/345;background:#fff;border:2px solid #8A948C;border-radius:6px;overflow:hidden">`;
+  h+=line(0,42,69,.4)+line(70,0,.5,25)+line(70,59,.5,29);
+  h+=`<div class="ab" style="left:24%;top:4%;font-size:17px;color:#444">선별장</div><div class="ab" style="left:79%;top:6%;font-size:17px;color:#444">충전소</div>`;
+  h+=`<div class="ab" style="left:16%;top:13%;width:37%;height:10%;background:#F0CCD8;border:1px solid #8A6A75;display:flex;align-items:center;justify-content:center;font-size:13px">Table</div>`;
+  h+=`<div class="ab" style="left:6%;top:46%;font-size:17px;color:#444">D 구역</div>`;
+  h+=`<div class="ab" style="left:27%;top:47%;width:27%;height:7%;border:1.5px solid #3DBE5A"></div><div class="ab" style="left:27%;top:44.2%;width:27%;text-align:center;font-size:11px;color:#1F7A35">대기장소</div>`;
+  if(route) h+=`<div class="ab" style="left:37%;top:60%;height:28%;border-left:2px dashed #1F5A38;margin-left:-1px"></div>`;
+  tx.forEach((x,ci)=>ty.forEach((y,ri)=>{
+    if(ci===1&&route) h+=`<div class="ab" style="left:${x}%;top:${y}%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1F5A38;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">${ri+1}</div>`;
+    else h+=`<div class="tree" style="left:${x}%;top:${y}%;background:${ci===1?'#C9CFCA':'#1E7B34'};border:1px solid ${ci===1?'#9AA39C':'#145A25'}"></div>`;
+  }));
+  if(show){
+    h+=dRobot('S1',24,30,P,'3px','S1')+dRobot('S2',46,30,P,'3px','S2');
+    h+=dRobot('H1',28,83,G,'3px','H1')+dRobot('kim',28,72,O,'50%','김철수');   // 작업자 앱과 같게: 김철수 위, H1 아래 (D1 이 김철수 앞으로 옴)
+  }
+  if(LIVE.on){
+    ['D1','D2'].forEach(id=>{const R=liveRobot(id); const [x,y]=R&&R.pose?realToD(R.pose[0],R.pose[1]):[0,0];
+      h+=dRobot(id,x,y,B,'3px',id).replace('transition:none','transition:left .4s linear,top .4s linear'+(R&&R.pose?'':';display:none'));});
+  } else if(show){
+    const t=dash?1e9:performance.now()-dStart;
+    ['D1','D2'].forEach(id=>{const [x,y]=dPos(id,t);h+=dRobot(id,x,y,B,'3px',id);});
+  }
+  h+=`<div class="legend" style="left:2%;bottom:6px">${[['완료','#1E7B34','50%'],['미착수','#C9CFCA','50%'],['수확로봇',G,'2px'],['선별로봇',P,'2px'],['운반로봇',B,'2px'],['작업자',O,'50%']].map(([t,c,r])=>`<span><i style="background:${c};border-radius:${r}"></i>${t}</span>`).join('')}</div></div>`;
+  return h;
+}
+function startDMoveResume(){ /* 다시 그려도 dStart 기준으로 위치 계산 → 같은 애니메이션 계속 */ }
+function startDMove(){
+  dStart=performance.now(); cancelAnimationFrame(dAnim); let doneMsg=false;
+  const step=()=>{const t=performance.now()-dStart; let all=true;
+    ['D1','D2'].forEach(id=>{const [x,y,done]=dPos(id,t);const el=document.getElementById('dmk-'+id);if(el){el.style.left=x+'%';el.style.top=y+'%';}if(!done)all=false;});
+    if(all){ if(!doneMsg){doneMsg=true;toast('D1 · D2 대기장소 도착 — 위치 고정');} return; }
+    dAnim=requestAnimationFrame(step);};
+  dAnim=requestAnimationFrame(step);
+}
+
+function assign(){
+  const Z=[['A','A구역','완료','#2E7D4F','작업 완료'],['B','B구역','완료','#2E7D4F','작업 완료'],['C','C구역','완료','#2E7D4F','작업 완료'],['D','D구역',S.dSent?'배정 완료':'미배정',S.dSent?'#1F5A38':'#5B6A60',S.dSent?'H1 · S1 · S2 · D1 · D2 · 김철수':'—']];
+  const name=Z.find(z=>z[0]===S.zone)[1];
+  const mem=[['H1 수확로봇','배터리 78%',G,'2px'],['S1 선별로봇','선별장',P,'2px'],['S2 선별로봇','선별장',P,'2px'],['D1 운반로봇 (충전소 대기)','배터리 71%',B,'2px'],['D2 운반로봇 (충전소 대기)','배터리 55%',B,'2px'],['김철수 작업자','앱 접속 중',O,'50%']];
+  const acks=S.acks||mem.map(m=>[m[0].split(' (')[0],'전송 대기','#5B6A60']);
+  const isD=S.zone==='D';
+  const info=isD?(S.routeGen?'미착수 수목 4그루 · 경유점 1→4 (위에서부터)':'동선 없음 — [동선 자동 생성]을 누르세요'):'작업 완료된 구역';
+  return `<div class="between"><div><h1>작업 할당 · 수확 동선</h1><div class="muted" style="margin-top:4px">구역을 고르면 로봇·작업자와 시작 위치를 배정하고 동선을 자동 생성합니다</div></div>
+   <div class="row"><button class="btn out" data-a="gen">동선 자동 생성</button><button class="btn pri" data-a="sendAssign">배정 전송</button><button class="btn" data-a="resetD">처음으로</button></div></div>
+  <div class="cols">
+   <div class="card" style="flex:1 1 240px;min-width:0"><h2>작업 구역</h2>${Z.map(z=>`<button class="sel ${z[0]===S.zone?'on':''}" data-a="zone" data-v="${z[0]}"><span class="between" style="width:100%"><b style="font-size:15px">${z[1]}</b><span style="color:${z[3]};font-weight:700">${z[2]}</span></span><span class="small" style="font-size:13px">${z[4]}</span></button>`).join('')}</div>
+   <div class="card" style="flex:3 1 480px;min-width:0"><div class="between"><h2>${name} 수확 동선</h2><span class="small" style="font-size:13px">${info}</span></div>
+    ${isD?`<div id="dmapbox">${dzoneMap()}</div>`:`<div class="scroll">${orchardMap('assign')}</div>`}
+    ${isD&&LIVE.on?`<div style="border-top:1px solid #EEF1ED;padding-top:10px;display:flex;flex-direction:column;gap:8px"><div class="between"><b style="font-size:14px;color:#1F5A38">● 실제 로봇 연결됨</b><div class="row"><button class="btn" data-a="liveInit">초기 위치 설정</button><button class="btn" data-a="liveHome">출발 위치로 복귀</button><button class="btn danger" data-a="liveStop">정지</button></div></div><div id="livebar" style="font-size:13px;display:flex;flex-direction:column;gap:2px">${liveBarText()}</div><span class="small">로봇을 출발 위치(오른쪽 위, 벽에서 20 cm, 아래 방향)에 놓고 [초기 위치 설정] → [동선 자동 생성] → [배정 전송]</span></div>`:''}</div>
+   <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+    <div class="card"><h2>작업 주체 배정</h2>${mem.map(m=>`<label class="row" style="min-height:40px;font-size:14px;flex-wrap:nowrap"><input type="checkbox" checked style="width:18px;height:18px;accent-color:#2E7D4F"><i style="width:10px;height:10px;border-radius:${m[3]};background:${m[2]};display:inline-block"></i><span style="flex:1">${m[0]}</span><span class="small">${m[1]}</span></label>`).join('')}</div>
+    <div class="card"><h2>명령 전달 · 수신 확인</h2>${acks.map(a=>`<div class="between" style="font-size:13px;padding:8px 10px;border-radius:8px;background:#F4F6F3"><span>${a[0]}</span><b style="color:${a[2]}">${a[1]}</b></div>`).join('')}<span class="small">5초 안에 수신 확인이 없으면 최대 3회 재전송 후 관리자 알림</span></div></div></div>`;
+}
+
+function robots(){
+  const RC=RCTL.map(liveRctl);
+  const r=RC.find(x=>x.id===S.robot)||RC[0];
+  const tele=[['배터리',r.bat+'%'],['현재 작업',r.task],r.stat,['가동 시간',r.up]];
+  return `<div><h1>로봇 관제 · 원격제어</h1><div class="muted" style="margin-top:4px">로봇을 선택해 상태를 보고 명령을 보냅니다</div></div>
+  ${LIVE.on?`<div class="card"><div class="between"><h2>D구역 실시간 위치</h2><span class="small" style="font-size:13px">D1·D2 실제 위치 (그림에 대략 맞춤) · 0.4초 갱신</span></div><div style="max-width:420px;width:100%;margin:0 auto">${dzoneMap(true)}</div><div id="livebar" style="font-size:13px;display:flex;flex-direction:column;gap:2px">${liveBarText()}</div></div>`:''}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">${RC.map(x=>`<button class="sel ${x.id===r.id?'on':''}" data-a="robot" data-v="${x.id}" style="background:#fff"><span class="between" style="width:100%"><b style="font-size:16px">${x.id}</b><span style="color:${x.kc};font-weight:700">${x.kind}</span></span><span class="small" style="font-size:13px">${x.state}</span><span class="bar" style="width:100%"><i style="width:${x.bat}%;background:${x.bat<=20?'#C2410C':G}"></i></span><span class="small">배터리 ${x.bat}% · ${x.link}</span></button>`).join('')}</div>
+  <div class="cols"><div class="card" style="flex:2 1 480px;min-width:0"><div class="between"><h2 style="font-size:18px">${r.id} · ${r.kind}로봇</h2><span class="small" style="font-size:13px">${r.state}</span></div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${['전방 카메라 (스트리밍)','팔 카메라 · 과실 인식 결과'].map(t=>`<div style="aspect-ratio:4/3;border-radius:10px;background:#1E2A23;color:#A9BDB0;display:flex;align-items:center;justify-content:center;font-size:13px">${t}</div>`).join('')}</div>
+   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${tele.map(t=>`<div style="background:#F4F6F3;border-radius:8px;padding:12px"><div class="small">${t[0]}</div><b style="font-size:17px">${t[1]}</b></div>`).join('')}</div></div>
+   <div class="card" style="flex:1 1 300px;min-width:0"><h2>명령</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${['일시정지','재개','충전소 복귀','작업 시작 위치로'].map(c=>`<button class="btn" data-a="cmd" data-v="${c}">${c}</button>`).join('')}</div>
+    <button class="estop" data-a="cmd" data-v="비상정지">${r.id} 비상정지</button></div></div>
+  ${deliveryHistory()}`;
+}
+
+function deliveryHistory(){
+  const hist=[['#44','김철수','D구역 1열','D1','2','31.4 kg','09:22 → 09:31'],['#43','H1','D구역 3열','D1','1','15.8 kg','09:12 → 09:22'],['#42','H1','C구역 2열','D2','1','14.9 kg','09:05 → 09:16'],['#41','김철수','C구역 1열','D2','2','30.2 kg','08:58 → 09:16'],['#40','H1','B구역 4열','D1','1','16.1 kg','08:51 → 09:00']];
+  return `<div class="card"><div class="between"><h2>운반 이력</h2><button class="btn" data-a="toast" data-v="시연: CSV 내보내기">CSV 내보내기</button></div><div class="scroll"><table><tr><th>호출</th><th>호출자</th><th>출발 위치</th><th>운반로봇</th><th>바구니</th><th>무게</th><th>호출 → 하차</th></tr>${hist.map(h=>`<tr>${h.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+}
+
+function delivery(){
+  const calls=[['#45','H1 (수확로봇 · 자동)','B구역 2열','09:41','이동 중 · 도착 1분','#1F5A38','D2 배정 · 경로: H1 → 김철수 → 선별장'],['#46','김철수 (작업자 앱)','C구역 1열','09:43','대기 2순위','#B45309','D2 다음 경유지로 묶음'],['#47','H4 (수확로봇 · 80%)','C구역 1열','09:44','대기 3순위','#B45309','D1 복귀 후 배정 예정']];
+  const hist=[['#44','이영희','B구역 3열','D1','2','31.4 kg','09:22 → 09:31'],['#43','H1','B구역 1열','D1','1','15.8 kg','09:12 → 09:22'],['#42','H3','C구역 3열','D2','1','14.9 kg','09:05 → 09:16'],['#41','김철수','C구역 2열','D2','2','30.2 kg','08:58 → 09:16'],['#40','H4','A구역 4열','D1','1','16.1 kg','08:51 → 09:00']];
+  const slot=(f)=>`<span style="flex:1;height:22px;border-radius:6px;background:${f?B:'#C9D2CB'};color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">${f?'적재':'빈칸'}</span>`;
+  return `<div class="between"><div><h1>운반 호출 · 이력</h1><div class="muted" style="margin-top:4px">호출은 먼저 온 순서로 받고, 가까운 운반로봇이 가까운 호출부터 묶어 갑니다</div></div>
+   <div class="row" style="font-size:13px"><span class="card" style="padding:8px 12px">대기 호출 <b>2</b></span><span class="card" style="padding:8px 12px">오늘 운반 <b>24회 · 61바구니</b></span></div></div>
+  <div class="cols"><div class="card" style="flex:3 1 560px;min-width:0"><h2>호출 위치 · 운반로봇</h2><div class="scroll">${orchardMap('delivery')}</div></div>
+   <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px"><div class="card"><h2>호출 대기열</h2>${calls.map(c=>`<div style="border:1px solid #DDE3DC;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13px"><div class="between"><b style="font-size:14px">${c[0]} · ${c[1]}</b><b style="color:${c[5]}">${c[4]}</b></div><span class="small" style="font-size:13px">${c[2]} · 접수 ${c[3]}</span><span>${c[6]}</span></div>`).join('')}</div>
+    <div class="card"><h2>운반로봇</h2><div style="font-size:13px"><div class="between"><b>D1</b><span class="small">복귀 중 · 배터리 71%</span></div><div class="row" style="margin-top:6px;flex-wrap:nowrap">${slot(0)+slot(0)+slot(0)}</div></div><div style="font-size:13px"><div class="between"><b>D2</b><span class="small">호출 #45 이동 · 배터리 55%</span></div><div class="row" style="margin-top:6px;flex-wrap:nowrap">${slot(1)+slot(0)+slot(0)}</div></div></div></div></div>
+  <div class="card"><div class="between"><h2>운반 이력</h2><button class="btn" data-a="toast" data-v="시연: CSV 내보내기">CSV 내보내기</button></div><div class="scroll"><table><tr><th>호출</th><th>호출자</th><th>출발 위치</th><th>운반로봇</th><th>바구니</th><th>무게</th><th>호출 → 하차</th></tr>${hist.map(h=>`<tr>${h.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+}
+
+function sorting(){
+  const gold='#B45309', gray='#6B5E44';
+  const gr=[['대과','≥ 75 mm · 결함 없음',243,'59%','18 / 20',90,gold,'곧 만재 — 상자 교체 준비','#B45309'],['소과','< 75 mm · 결함 없음',136,'33%','20 / 20',100,G,'만재 — 작업자·관리자 알림 전송','#C2410C'],['상처','상처·병반·변색',33,'8%','13 / 30',43,gray,'정상','#5B6A60']];
+  const items=[['대과',gold,81,'결함 없음','#C0392B'],['대과',gold,88,'결함 없음','#B03A2E'],['상처',gray,79,'눌림 상처 1곳','#A0522D'],['소과',G,70,'결함 없음','#C0392B'],['대과',gold,77,'결함 없음','#B9442F'],['상처',gray,83,'병반 의심','#8E5A3C'],['소과',G,72,'결함 없음','#C2453A'],['대과',gold,86,'결함 없음','#B23A2E']];
+  return `<div class="between"><div><h1>선별 현황</h1><div class="muted" style="margin-top:4px">바구니가 선별장에 놓이면 자동으로 선별을 시작합니다</div></div>
+   <div class="row"><button class="btn ${S.sorting?'':'pri'}" style="${S.sorting?'background:#18231C;color:#fff;border-color:#18231C;font-weight:700':''}" data-a="sorting">${S.sorting?'선별 일시정지':'선별 시작'}</button><button class="btn" data-a="toast" data-v="시연: 등급 기준 설정">등급 기준 설정</button></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">${gr.map(g=>`<div class="card"><div class="between"><b style="font-size:16px;color:${g[6]}">${g[0]}</b><span class="small">${g[1]}</span></div><span style="font-size:30px;font-weight:700">${g[2]}<span class="small" style="font-size:14px;font-weight:400"> 개 · ${g[3]}</span></span><span class="small">현재 상자 ${g[4]}</span><div class="bar" style="height:10px"><i style="height:10px;width:${g[5]}%;background:${g[6]}"></i></div><span style="font-size:12px;font-weight:700;color:${g[8]}">${g[7]}</span></div>`).join('')}</div>
+  <div class="card"><div class="between"><h2>최근 검사 과실</h2><span class="small" style="font-size:13px">바구니 #88 · 34 / 52개 · S1 ${S.sorting?'· 선별 중':'· 일시정지'}</span></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${items.map(i=>`<div style="border:1px solid #DDE3DC;border-radius:10px;overflow:hidden"><div style="height:84px;background:#2B3A31;display:flex;align-items:center;justify-content:center"><div style="width:46px;height:46px;border-radius:50%;background:${i[4]}"></div></div><div style="padding:8px;font-size:12px"><b style="font-size:13px;color:${i[1]}">${i[0]}</b><div>지름 ${i[2]} mm</div><div class="small">${i[3]}</div></div></div>`).join('')}</div></div>`;
+}
+
+function report(){
+  const k=[['총 수확량','2,318개','1,147 kg','#18231C'],['작업 시간','7h 25m','08:55 – 16:20','#18231C'],['손실률','7.9%','병해충·상처 183개','#C2410C'],['미수확 구역','D구역 일부','수목 11그루','#B45309'],['운반','41회','바구니 102개','#18231C']];
+  const g=[['대과','1,368개',59,'#D97706'],['소과','767개',33,G],['상처','183개',8,'#8C7A5B']];
+  const z=[['A구역','702개','수목당 21.9개','#1F5A38','#fff'],['B구역','651개','수목당 20.3개',G,'#fff'],['C구역','579개','수목당 18.1개','#7CB892','#10241A'],['D구역','386개','수목당 18.4개 (21그루)','#C9E3D2','#10241A']];
+  const pf=[['H1','수확로봇','A·B','612개','6h 50m','수확 실패 4'],['H3','수확로봇','C','488개','6h 12m','통신 두절 2'],['H4','수확로봇','C·D','534개','6h 40m','—'],['D1 · D2','운반로봇','전체','41회 · 102바구니','7h 10m','—'],['S1','선별로봇','선별장','2,318개 선별','7h 05m','오분류 재검사 9'],['김철수 · 이영희','작업자','B·C','684개','7h 00m','—']];
+  return `<div class="between"><div><h1>작업 리포트</h1><div class="muted" style="margin-top:4px">작업이 끝나면 자동 생성됩니다</div></div><div class="row"><select class="btn"><option>#11 · 2026-12-02 (완료)</option><option>#10 · 2026-12-01</option></select><button class="btn" data-a="toast" data-v="시연: PDF 내보내기">PDF 내보내기</button></div></div>
+  <div class="kpis">${k.map(x=>`<div class="card"><span class="small" style="font-size:13px">${x[0]}</span><b style="font-size:26px;color:${x[3]}">${x[1]}</b><span class="small">${x[2]}</span></div>`).join('')}</div>
+  <div class="cols"><div class="card" style="flex:1 1 420px;min-width:0"><h2>등급별 수확량 · 비율</h2><div style="display:flex;height:28px;border-radius:6px;overflow:hidden">${g.map(x=>`<div style="width:${x[2]}%;background:${x[3]}"></div>`).join('')}</div>${g.map(x=>`<div class="row" style="font-size:14px;flex-wrap:nowrap"><i style="width:12px;height:12px;border-radius:3px;background:${x[3]};display:inline-block"></i><span style="flex:1">${x[0]}</span><b>${x[1]}</b><span class="small" style="width:44px;text-align:right;font-size:14px">${x[2]}%</span></div>`).join('')}<div class="small" style="font-size:13px;border-top:1px solid #EEF1ED;padding-top:10px">손실 원인: 병해충 54% · 수확 중 상처 31% · 낙과 15%</div></div>
+   <div class="card" style="flex:1 1 420px;min-width:0"><h2>위치별 수확량</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${z.map(x=>`<div style="border-radius:10px;padding:14px;background:${x[3]};color:${x[4]};min-height:96px"><b>${x[0]}</b><div style="font-size:24px;font-weight:700">${x[1]}</div><div style="font-size:12px">${x[2]}</div></div>`).join('')}</div></div></div>
+  <div class="card"><h2>로봇 · 작업자별 실적</h2><div class="scroll"><table><tr><th>이름</th><th>구분</th><th>담당 구역</th><th>수확·처리량</th><th>가동 시간</th><th>실패·이상</th></tr>${pf.map(p=>`<tr>${p.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+}
+
+/* ---------- 동작 ---------- */
+const A={
+  page:(v)=>{S.page=v;window.scrollTo(0,0);},
+  resetD:()=>{S.dSent=false;S.routeGen=false;S.acks=null;cancelAnimationFrame(dAnim);toast('D구역 시연을 처음 상태로 되돌렸어요');},
+  work:(v)=>{S.work=v;toast({run:'모든 로봇·작업자에게 작업 시작/재개 명령을 보냈어요',pause:'모든 로봇을 일시정지했어요',done:'작업 종료 명령을 보냈어요 · 로봇이 충전소로 복귀해요'}[v]);},
+  zone:(v)=>{S.zone=v;},
+  gen:()=>{if(S.zone!=='D'){toast('작업이 완료된 구역이에요 · D구역을 선택하세요');return;}S.routeGen=true;toast('D구역 미착수 수목 4그루 · 동선 1→4를 만들었어요');},
+  sendAssign:()=>{
+    if(S.zone!=='D'){toast('D구역을 선택한 뒤 전송하세요');return;}
+    if(!S.routeGen){toast('먼저 [동선 자동 생성]을 눌러 주세요');return;}
+    const names=['H1 수확로봇','S1 선별로봇','S2 선별로봇','D1 운반로봇','D2 운반로봇','김철수 작업자'];
+    if(LIVE.on){ liveAssign(names); return; }
+    S.acks=names.map(n=>[n,'전송됨…','#B45309']); S.dSent=true; render(); startDMove();
+    names.forEach((n,i)=>setTimeout(()=>{S.acks[i]=[n,'수신 확인','#1F5A38']; if(S.page==='assign'){const box=document.getElementById('dmapbox'); render(); if(box) startDMoveResume();}
+      if(i===names.length-1) toast('모든 대상이 배정을 확인했어요 · D1 · D2 대기장소로 이동 중');},400+i*300));
+  },
+  liveInit:async()=>{const j=await api('/api/init',{});toast(j.ok?'D1 · D2 초기 위치를 설정했어요 (출발 위치)':j.msg);},
+  liveHome:async()=>{const j=await api('/api/home',{});toast(j.ok?j.msg:j.msg);LIVE.arrivedMsg=false;},
+  liveStop:async()=>{const j=await api('/api/stop',{});toast('D1 · D2 정지');},
+  robot:(v)=>{S.robot=v;},
+  cmd:(v)=>{toast(S.robot+'에 「'+v+'」 명령을 보냈어요 (시연)');},
+  sorting:()=>{S.sorting=!S.sorting;},
+  toast:(v)=>toast(v),
+  estopAll:()=>{S.work='pause';toast('전체 비상정지 — 모든 로봇 정지 (시연)');}
+};
+async function liveAssign(names){
+  S.acks=names.map(n=>[n,'전송됨…','#B45309']); S.dSent=true; LIVE.arrivedMsg=false; render();
+  let j; try{ j=await api('/api/assign',{}); }catch(e){ j={ok:false,msg:'서버 응답 없음'}; }
+  names.forEach((n,i)=>setTimeout(()=>{
+    const isD=n.startsWith('D1')||n.startsWith('D2');
+    S.acks[i]= isD ? (j.ok?[n,'수신 확인','#1F5A38']:[n,'실패','#C2410C']) : [n,'수신 확인','#1F5A38'];
+    if(S.page==='assign') render();
+    if(i===names.length-1) toast(j.ok?('배정 완료 · '+j.msg):('D1·D2 배정 실패: '+j.msg));},400+i*300));
+}
+function side(){
+  return `<div class="brand"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7CC596" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 7c0-2 1-3.5 3-4"/></svg><div><b style="font-size:16px">OrchardOps</b><div style="font-size:12px;color:#A9BDB0">과수원 로봇 관제</div></div><span class="demo">시연</span></div>
+  ${PAGES.map(([k,l])=>`<button class="item ${S.page===k?'on':''}" data-a="page" data-v="${k}"><i></i>${l}</button>`).join('')}
+  <div class="spacer" style="flex:1"></div><button class="estop" data-a="estopAll">전체 비상정지</button><div class="admin" style="font-size:12px;color:#A9BDB0;line-height:1.6;padding:0 4px">관리자: 김농장 (농장주)<br>${LIVE.on?'D1·D2 실제 로봇 연결 · 나머지 시연':'시연 모드 · 서버 연결 없음'}</div>`;
+}
+function render(){
+  document.getElementById('side').innerHTML=side();
+  document.getElementById('main').innerHTML={dashboard,assign,robots,delivery,sorting,report}[S.page]();
+  if(LIVE.on) liveUpdate();
+}
+document.body.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();const f=A[b.dataset.a];if(!f)return;f(b.dataset.v);if(b.dataset.a!=='sendAssign')render();});
+setInterval(()=>{S.t++;const box=document.getElementById('mapbox');if(box&&S.page==='dashboard')box.innerHTML=orchardMap('monitor');},1000);
+render();
+if(location.protocol.startsWith('http')) livePoll();
+</script>
+</body>
+</html>

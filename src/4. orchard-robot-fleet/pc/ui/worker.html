@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16241C">
+<title>작업자 앱 · OrchardOps (시연)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#d9ded8}
+body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#18231C;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:480px;margin:0 auto;min-height:100%;height:100dvh;background:#F2F4F1;display:flex;flex-direction:column;position:relative}
+.top{background:#16241C;color:#fff;padding:16px 18px}
+.top h1{margin:0;font-size:20px;font-weight:800}
+.sub{font-size:13px;color:#A9BDB0}
+.body{flex:1;overflow-y:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid #DDE3DC;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:#5B6A60;font-size:13px}
+.small{font-size:12px;color:#5B6A60}
+h2{margin:0;font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big{height:64px;border:0;border-radius:14px;color:#fff;font-size:18px;font-weight:800;width:100%}
+.sec{height:46px;border:1px solid #C9D2CB;border-radius:10px;background:#fff;font-size:14px;width:100%;color:#18231C}
+.choice{border-radius:12px;border:2px solid #DDE3DC;background:#fff;color:#18231C}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #DDE3DC;height:64px;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{border:0;background:none;font-size:14px;color:#5B6A60}
+.nav button.on{color:#1F5A38;font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#2C3D33;border-radius:12px;padding:4px;gap:4px;margin-top:12px}
+.seg button{height:44px;border:0;border-radius:9px;background:none;color:#D3DFD6;font-size:15px}
+.seg button.on{background:#fff;color:#16241C;font-weight:700}
+.robot{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.stat{background:#F2F4F1;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-size:17px}
+.map{position:relative;height:140px;border-radius:10px;background:#EEF3EC;overflow:hidden}
+.map .road{position:absolute;left:0;top:14%;width:100%;height:16%;background:#E4DCCB}
+.map .zone{position:absolute;left:6%;top:38%;width:84%;height:56%;border:2px solid #2E7D4F;border-radius:8px;background:#DCEFE2;font-size:11px;font-weight:700;padding:2px 6px}
+.pin{position:absolute;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tag{position:absolute;font-size:11px;font-weight:700;background:#fff;padding:1px 5px;border-radius:4px}
+.dwin{position:relative;width:100%;aspect-ratio:270/215;overflow:hidden;border-radius:10px;border:1.5px solid #8A948C;background:#fff}
+.dfull{position:absolute;left:0;top:0;width:100%;aspect-ratio:270/345;transform:translateY(-37%)}
+.dfull .ab{position:absolute;box-sizing:border-box}
+.dfull .tr{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%}
+.dfull .mk{position:absolute;display:flex;align-items:center;gap:3px;transform:translate(-10px,-10px)}
+.dfull .mk span:first-child{width:20px;height:20px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);box-sizing:border-box}
+.dfull .mk span:last-child{font-size:11px;font-weight:700;background:rgba(255,255,255,.92);padding:0 4px;border-radius:4px}
+.bar{height:8px;border-radius:4px;background:#E6EBE6;overflow:hidden}
+.bar i{display:block;height:8px;background:#2563EB;border-radius:4px;transition:width 1s linear}
+.toast{position:fixed;left:50%;bottom:84px;width:min(448px,calc(100% - 32px));background:#18231C;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;opacity:0;transform:translate(-50%,10px);transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.demo{position:absolute;top:6px;right:8px;font-size:10px;color:#A9BDB0;border:1px solid #3B5244;border-radius:6px;padding:1px 5px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== 시연용 작업자 앱 — 서버 연결 없음. 상태는 이 페이지 안에서만 유지 ===== */
+const S = { screen:'home', st:'work', stUntil:'', phase:'none', baskets:1, dest:'sort', pickSt:'rest', pickT:'15분', eta:0,
+  log:[{t:'구역 추가 배정',b:'D구역 1열이 추가로 배정됐어요',at:'10:02',c:'#2563EB'},{t:'점심시간',b:'12:00–13:00 · 로봇은 대기 위치로 돌아가요',at:'09:00',c:'#B45309'}],
+  stats:{calls:5,sent:8,rest:30,meal:0,away:5} };
+const ST = {
+  work:{label:'작업 중',dot:'#2E7D4F',bg:'#DCEFE2',fg:'#1F5A38',note:'로봇이 내 위치를 기준으로 동행하고 호출을 받아요',desc:'로봇 동행·호출 정상'},
+  rest:{label:'휴식 중',dot:'#D97706',bg:'#FDEBD3',fg:'#8A4B0B',note:'휴식 중에는 새 작업 배정이 멈추고 관리자 화면에 표시돼요',desc:'새 배정 멈춤 · 동행 로봇 제자리 대기',timed:1},
+  meal:{label:'식사 중',dot:'#B45309',bg:'#FBE3C4',fg:'#7A3E06',note:'식사 중에는 동행 로봇이 대기 위치로 돌아가요',desc:'동행 로봇 대기 위치로 복귀',timed:1},
+  away:{label:'자리 비움',dot:'#5B6A60',bg:'#E6EBE6',fg:'#2B3A31',note:'잠시 자리를 비워요 · 시간이 지나면 관리자에게 알려요',desc:'시간 지나면 관리자 알림',timed:1},
+  move:{label:'이동 중',dot:'#2563EB',bg:'#E3ECFB',fg:'#1D4FB8',note:'다른 구역이나 선별장으로 이동 중이에요',desc:'다른 구역·선별장으로 이동'},
+  end:{label:'작업 종료',dot:'#7A2E0E',bg:'#F6DDD0',fg:'#7A2E0E',note:'오늘 작업을 마쳤어요 · 호출할 수 없어요',desc:'오늘 작업 마침 · 호출 불가'}};
+const DEST = {sort:['선별장으로','바구니를 내리고 대기 위치로 돌아가요','선별장으로 보내기'],
+  next:['다음 호출 들렀다가 선별장','B구역 이영희 님 호출(1개)을 함께 실어요','다음 호출 들렀다 가기'],
+  back:['빈 채로 돌려보내기','실을 바구니가 없을 때 · 대기 위치로','대기 위치로 돌려보내기']};
+const now = () => { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const TRUCK = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="8" width="13" height="9" rx="1"/><path d="M16 11h3l2 3v3h-5"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>';
+let timer = null;
+function toast(msg){ const t=document.getElementById('toast'); if(!t) return; t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function addLog(t,b,c){ S.log.unshift({t,b,at:now(),c}); }
+
+/* ---- D구역(교실 실습 구역) 지도: 관리자 UI와 같은 배치, 좌표는 지도 전체 기준 % ----
+   대기장소 안쪽(왼쪽) 자리의 D1(robot1) → 가운데 통로로 내려와 내 앞(위쪽)에서 멈춤. D2(robot2)는 오른쪽 자리에서 대기 */
+const ME=[28,72], H1POS=[28,83], D1PATH=[[34,50.5],[28,50.5],[28,64.5]], D1SPEED=2.5;   // %/초 → 약 8초 (시연)
+const D2SPOT=[47,50.5];
+const PLEN=D1PATH.slice(1).reduce((a,p,i)=>a+Math.hypot(p[0]-D1PATH[i][0],p[1]-D1PATH[i][1]),0);
+
+/* ===== 실제 로봇 연결 (fleet_manager.py 가 http://<PC>:8090/worker 로 열 때만). D1 = robot1, D2 = robot2 ===== */
+const LIVE={on:false, st:null, prev:null, dist0:null};
+function interp(v,P){ if(v<=P[0][0])return P[0][1]+(v-P[0][0])*(P[1][1]-P[0][1])/(P[1][0]-P[0][0]);
+  for(let i=0;i<P.length-1;i++){const [a,A]=P[i],[b,B2]=P[i+1]; if(v<=b) return A+(v-a)*(B2-A)/(b-a);}
+  const n=P.length; return P[n-1][1]+(v-P[n-1][0])*(P[n-1][1]-P[n-2][1])/(P[n-1][0]-P[n-2][0]); }
+/* 실제 지도(m) → D구역 그림(%) : 대략 맞춤 (관리자 화면과 같은 식). ㄷ자 왼쪽 띠 = 그림의 가운데 통로 */
+function realToD(x,y){
+  let X=interp(x,[[-6.5,21],[-5.5,34],[-4.1,47],[0,70],[0.55,76],[1.15,88],[2.2,98]]);
+  const Y=interp(-y,[[-3.0,5],[-2.325,14],[0,42],[0.65,50.5],[1.65,57],[3.6,64.5],[7.38,90],[9.5,97]]);
+  if(x<-3.8){ const band=28+(x+5.5)*10, k=Math.max(0,Math.min(1,(-1.2-y)/0.45)); X=X*(1-k)+band*k; }
+  return [Math.max(1,Math.min(99,X)),Math.max(1,Math.min(99,Y))];
+}
+async function api(path,body){ const r=await fetch(path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)}); return r.json(); }
+function liveR(n){ return LIVE.st&&LIVE.st.robots[n]; }
+async function livePoll(){
+  try{ const st=await api('/api/state'); const was=LIVE.on; LIVE.on=true; LIVE.st=st; liveSync(was); }
+  catch(e){ if(LIVE.on){LIVE.on=false;render();} }
+  setTimeout(livePoll,400);
+}
+function liveSync(was){
+  const R=liveR('robot1'); const st=R?R.state:null, prev=LIVE.prev; LIVE.prev=st;
+  // 로봇 상태 → 앱 화면 단계
+  if(st==='to_call'){ if(S.phase!=='coming'){ S.phase='coming'; LIVE.dist0=null; } }
+  else if(st==='at_call'){ if(S.phase!=='arrived'){ S.phase='arrived'; S.eta=0; if(prev==='to_call'){ addLog('D1 도착','바구니를 실은 뒤 [보내기]를 눌러 주세요','#2E7D4F'); if(navigator.vibrate) navigator.vibrate([200,100,200]); toast('D1이 도착했어요'); } } }
+  else if(st==='to_sort'){ if(S.phase!=='sent') S.phase='sent'; }
+  else if(st==='at_sort'){ if(S.phase!=='sent') S.phase='sent'; if(prev==='to_sort'){ addLog('선별장 도착','D1이 바구니를 선별장에 내렸어요','#2E7D4F'); toast('D1 선별장 도착'); } }
+  else if(st==='failed' && prev && prev!=='failed'){ addLog('운반로봇 멈춤','D1이 이동하지 못했어요 · 관리자에게 알렸어요','#C2410C'); toast('D1이 멈췄어요 — 관리자 확인 필요'); }
+  if(S.phase==='coming' && R && R.pose && LIVE.st.call_pt){
+    const cp=LIVE.st.call_pt, d=Math.hypot(R.pose[0]-cp[0],R.pose[1]-cp[1]);
+    if(LIVE.dist0===null||d>LIVE.dist0) LIVE.dist0=Math.max(d,0.1);
+    S.eta=Math.round(d/0.12); S.prog=Math.round((1-d/LIVE.dist0)*100);
+  }
+  if(!was || st!==prev) { render(); return; }
+  // 위치·남은 시간만 갱신
+  ['wD1','wD2'].forEach(id=>{const el=document.getElementById(id); const RR=liveR(id==='wD1'?'robot1':'robot2');
+    if(el&&RR&&RR.pose){const [x,y]=realToD(RR.pose[0],RR.pose[1]); el.style.left=x+'%'; el.style.top=y+'%';}});
+  const e=document.getElementById('etaTxt'); if(e&&S.phase==='coming') e.textContent='도착까지 약 '+S.eta+'초 · 대기 순번 1';
+  const b=document.getElementById('etaBar'); if(b&&S.phase==='coming') b.style.width=(S.prog||0)+'%';
+  const lb=document.getElementById('livebar'); if(lb) lb.innerHTML=liveBar();
+}
+function liveBar(){ const R=liveR('robot1'); if(!R) return 'D1(robot1) 관제 대상 아님';
+  const KO={idle:'정지',hold:'출발 대기',to_wait:'대기장소로 이동',at_wait:'대기장소 대기',to_call:'호출 위치로 이동',at_call:'내 앞 도착',to_sort:'선별장으로 이동',at_sort:'선별장 도착',paused:'일시정지',failed:'멈춤(실패)',to_home:'충전소로 복귀'};
+  return `● 실제 로봇 연결 · D1 ${KO[R.state]||R.state}${R.step?' · '+R.step:''}${R.age>1?' · <b style="color:#C2410C">통신 끊김</b>':''}`; }
+let callStart=0, raf=null;
+function d1At(t){ let d=Math.min(PLEN,t/1000*D1SPEED);
+  for(let i=0;i<D1PATH.length-1;i++){const [x1,y1]=D1PATH[i],[x2,y2]=D1PATH[i+1],L=Math.hypot(x2-x1,y2-y1); if(d<=L){const k=d/L;return [x1+(x2-x1)*k,y1+(y2-y1)*k];} d-=L;}
+  return D1PATH[D1PATH.length-1]; }
+function dmap(track){
+  const mk=(id,x,y,c,r,l)=>`<div class="mk" id="${id}" style="left:${x}%;top:${y}%"><span style="background:${c};border-radius:${r}"></span><span>${l}</span></div>`;
+  const line=(x,y,w,h)=>`<div class="ab" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:#8A948C"></div>`;
+  let h='<div class="dwin"><div class="dfull">'+line(0,42,69,.4)+line(70,0,.5,25)+line(70,59,.5,29);
+  h+='<div class="ab" style="left:20%;top:38.5%;font-size:12px;color:#555">선별장 ↑</div><div class="ab" style="left:78%;top:40%;font-size:13px;color:#555">충전소</div><div class="ab" style="left:4%;top:45%;font-size:13px;color:#444">D 구역</div>';
+  h+='<div class="ab" style="left:27%;top:47%;width:27%;height:7%;border:1.5px solid #3DBE5A"></div><div class="ab" style="left:27%;top:54.3%;width:27%;text-align:center;font-size:10px;color:#1F7A35">대기장소</div>';
+  [17,37,56].forEach((x,ci)=>[60,68,78,88].forEach(y=>{h+=`<div class="tr" style="left:${x}%;top:${y}%;background:${ci===1?'#C9CFCA':'#1E7B34'}"></div>`;}));
+  if(track){ // 이동 경로 점선
+    h+=`<div class="ab" style="left:28%;top:50.5%;width:6%;border-top:2px dashed #2563EB"></div><div class="ab" style="left:28%;top:50.5%;height:14%;border-left:2px dashed #2563EB;margin-left:-1px"></div>`; }
+  h+=mk('wH1',H1POS[0],H1POS[1],'#2E7D4F','3px','H1');
+  let p1, p2=D2SPOT;
+  if(LIVE.on){ const r1=liveR('robot1'), r2=liveR('robot2');
+    p1 = r1&&r1.pose ? realToD(r1.pose[0],r1.pose[1]) : D1PATH[0];
+    if(r2&&r2.pose) p2=realToD(r2.pose[0],r2.pose[1]); }
+  else p1 = S.phase==='arrived' ? D1PATH[D1PATH.length-1] : (track ? d1At(performance.now()-callStart) : D1PATH[0]);
+  h+=mk('wD2',p2[0],p2[1],'#2563EB','3px','D2');
+  h+=mk('wD1',p1[0],p1[1],'#2563EB','3px','D1');
+  h+=`<div class="mk" style="left:${ME[0]}%;top:${ME[1]}%"><span style="background:#C2410C;border-radius:50%"></span><span>내 위치</span></div>`;
+  return h+'</div></div>';
+}
+function startComing(){
+  S.phase='coming'; callStart=performance.now(); S.eta=Math.round(PLEN/D1SPEED); clearInterval(timer); cancelAnimationFrame(raf);
+  const step=()=>{ const t=performance.now()-callStart, el=document.getElementById('wD1');
+    if(S.phase!=='coming') return;
+    if(el){ const [x,y]=d1At(t); el.style.left=x+'%'; el.style.top=y+'%'; }
+    if(t/1000*D1SPEED>=PLEN){ S.phase='arrived'; S.eta=0; addLog('D1 도착','바구니를 실은 뒤 [보내기]를 눌러 주세요','#2E7D4F'); if(navigator.vibrate) navigator.vibrate([200,100,200]); toast('D1이 도착했어요'); render(); return; }
+    raf=requestAnimationFrame(step); };
+  raf=requestAnimationFrame(step);
+  timer=setInterval(()=>{ if(S.phase!=='coming'){clearInterval(timer);return;} S.eta=Math.max(0,Math.round(PLEN/D1SPEED-(performance.now()-callStart)/1000)); if(S.screen==='home'){ const e=document.getElementById('etaTxt'); if(e) e.textContent='도착까지 약 '+S.eta+'초 (시연) · 대기 순번 1'; const b=document.getElementById('etaBar'); if(b) b.style.width=Math.round((1-S.eta/Math.round(PLEN/D1SPEED))*100)+'%'; } },500);
+}
+
+const A = {
+  go:(v)=>{ S.screen=v; },
+  st:(k)=>{ S.st=k; S.stUntil=''; addLog('상태 변경',ST[k].label+'(으)로 알렸어요',ST[k].dot); toast(ST[k].label+' — 관리자에게 알렸어요'); },
+  pickSt:(k)=>{ S.pickSt=k; }, pickT:(t)=>{ S.pickT=t; },
+  applySt:()=>{ S.st=S.pickSt; S.stUntil=ST[S.pickSt].timed?S.pickT:''; addLog('상태 변경',ST[S.st].label+(S.stUntil?' · '+S.stUntil:'')+'(으)로 알렸어요',ST[S.st].dot); toast(ST[S.st].label+' — 관리자에게 알렸어요'); S.screen='home'; },
+  baskets:(n)=>{ S.baskets=+n; },
+  call:()=>{ if(S.st==='end'){ toast('작업 종료 상태에서는 호출할 수 없어요'); return; } if(S.phase==='coming'||S.phase==='arrived'){ toast('이미 호출한 로봇이 있어요'); S.screen='home'; return; }
+    if(LIVE.on){ liveCall(); S.screen='home'; return; }
+    S.stats.calls++; addLog('운반 호출','바구니 '+S.baskets+'개 · D1 배정','#2563EB'); startComing(); toast('호출했어요 · D1이 와요'); S.screen='home'; },
+  cancel:()=>{ if(LIVE.on){ api('/api/worker_cancel',{}).then(j=>toast(j.msg)); S.phase='none'; addLog('호출 취소','D1을 그 자리에 멈췄어요 · 관리자 확인','#5B6A60'); return; }
+    clearInterval(timer); cancelAnimationFrame(raf); S.phase='none'; addLog('호출 취소','D1이 대기 위치로 돌아가요','#5B6A60'); toast('호출을 취소했어요'); },
+  arrive:()=>{ clearInterval(timer); cancelAnimationFrame(raf); S.eta=0; S.phase='arrived'; addLog('D1 도착','바구니를 실은 뒤 [보내기]를 눌러 주세요','#2E7D4F'); toast('D1이 도착했어요'); },
+  dest:(k)=>{ S.dest=k; },
+  send:()=>{ if(S.phase!=='arrived'){ toast('내 앞에 도착한 로봇이 없어요'); return; }
+    if(LIVE.on){ if(S.dest!=='sort'){ toast('지금은 선별장으로 보내기만 할 수 있어요'); return; } liveSend(); S.screen='home'; return; }
+    S.phase='sent'; if(S.dest!=='back') S.stats.sent+=S.baskets; addLog('로봇 보냄',DEST[S.dest][0]+' · 바구니 '+S.baskets+'개','#2E7D4F'); toast('출발 3초 전 — 로봇에서 떨어져 주세요'); S.screen='home'; },
+  quickSend:()=>{ S.dest='sort'; A.send(); }
+};
+
+async function liveCall(){
+  let j; try{ j=await api('/api/worker_call',{baskets:S.baskets}); }catch(e){ j={ok:false,msg:'서버 응답 없음'}; }
+  if(j.ok){ S.stats.calls++; addLog('운반 호출','바구니 '+S.baskets+'개 · D1 배정','#2563EB'); S.phase='coming'; LIVE.dist0=null; toast('호출했어요 · D1이 와요'); }
+  else toast('호출 실패: '+j.msg);
+  render();
+}
+async function liveSend(){
+  let j; try{ j=await api('/api/worker_send',{dest:'sort'}); }catch(e){ j={ok:false,msg:'서버 응답 없음'}; }
+  if(j.ok){ S.phase='sent'; S.stats.sent+=S.baskets; addLog('로봇 보냄','선별장으로 · 바구니 '+S.baskets+'개','#2E7D4F'); toast('출발 — 로봇에서 떨어져 주세요'); }
+  else toast('보내기 실패: '+j.msg);
+  render();
+}
+
+function nav(){ const b=(k,l)=>`<button class="${S.screen===k||(k==='call'&&S.screen==='send')?'on':''}" data-a="go" data-v="${k}">${l}</button>`;
+  return `<nav class="nav">${b('home','홈')}${b('call','호출·보내기')}${b('alerts','알림·기록')}</nav>`; }
+
+function home(){
+  const c=ST[S.st];
+  const P={none:['대기','#5B6A60','호출한 로봇 없음','바구니가 차면 불러 주세요','#9AA79F','운반로봇 호출','#2563EB','go','call',null],
+    coming:['이동 중','#1D4FB8','D1이 오고 있어요','도착까지 약 '+S.eta+'초'+(LIVE.on?'':' (시연)')+' · 대기 순번 1','#2563EB',LIVE.on?'호출 취소 (D1 정지)':'도착 처리 (시연)','#1D4FB8',LIVE.on?'cancel':'arrive','',LIVE.on?null:['cancel','호출 취소']],
+    arrived:['도착','#1F5A38','D1이 내 옆에 도착했어요','바구니를 실은 뒤 보내 주세요','#2E7D4F','적재 완료 · 선별장으로 보내기','#2E7D4F','quickSend','',['go','다른 곳으로 보내기','send']],
+    sent:['출발','#1F5A38',(LIVE.on&&liveR('robot1')&&liveR('robot1').state==='at_sort')?'D1이 선별장에 도착했어요':'D1이 출발했어요','바구니 '+S.baskets+'개 · '+DEST[S.dest][0],'#5B6A60','다시 호출','#2563EB','go','call',null]}[S.phase];
+  const states=['work','rest','meal','away'].map(k=>{const v=ST[k],on=k===S.st;return `<button class="choice row" style="height:58px;justify-content:center;font-size:16px;font-weight:700;border-color:${on?v.dot:'#DDE3DC'};background:${on?v.bg:'#fff'};color:${on?v.fg:'#18231C'}" data-a="st" data-v="${k}"><span class="dot" style="background:${v.dot}"></span>${v.label}</button>`}).join('');
+  const tot=Math.round(PLEN/D1SPEED); const pct=LIVE.on?(S.prog||0):Math.round((1-S.eta/tot)*100);
+  const prog = (S.phase==='coming'||S.phase==='arrived'||(LIVE.on&&S.phase==='sent') ? dmap(S.phase==='coming'&&!LIVE.on) : '') + (S.phase==='coming' ? `<div class="bar"><i id="etaBar" style="width:${pct}%"></i></div>` : '')
+    + (LIVE.on?`<div id="livebar" class="small" style="color:#1F5A38">${liveBar()}</div>`:'');
+  const sec = P[9] ? `<button class="sec" data-a="${P[9][0]}" data-v="${P[9][2]||''}">${P[9][1]}</button>` : '';
+  return `<div class="top between"><div><div class="sub">작업 #12 · D구역</div><h1 style="font-size:22px">김철수 님</h1></div>
+   <button data-a="go" data-v="status" class="row" style="min-height:44px;padding:0 14px;border:0;border-radius:999px;background:${c.bg};color:${c.fg};font-size:15px;font-weight:700"><span class="dot" style="background:${c.dot}"></span>${c.label}${S.stUntil?' · '+S.stUntil:''}</button><span class="demo">${LIVE.on?'실제 D1':'시연'}</span></div>
+  <div class="body">
+   <section style="display:flex;flex-direction:column;gap:8px"><div class="between"><h2>지금 내 상태</h2><button data-a="go" data-v="status" style="border:0;background:none;color:#1F5A38;font-size:13px;min-height:32px">더 보기</button></div>
+   <div class="grid2">${states}</div><span class="small">${c.note}</span></section>
+   <section class="card" style="gap:12px"><div class="between"><h2>운반로봇</h2><span style="font-size:13px;font-weight:700;color:${P[1]}">${P[0]}</span></div>
+    <div class="row" style="gap:12px"><div class="robot" style="background:${P[4]}">${TRUCK}</div><div><b style="font-size:18px">${P[2]}</b><div class="muted" id="etaTxt">${P[3]}</div></div></div>
+    ${prog}<button class="big" style="background:${P[6]}" data-a="${P[7]}" data-v="${P[8]}">${P[5]}</button>${sec}</section>
+   <section class="card" style="gap:6px"><div class="between"><h2 style="font-size:15px">새 알림</h2><button data-a="go" data-v="alerts" style="border:0;background:none;color:#1F5A38;font-size:13px;min-height:32px">전체 보기</button></div>
+    ${S.log.slice(0,2).map(a=>`<div class="row" style="font-size:13px;align-items:baseline"><span class="dot" style="width:8px;height:8px;background:${a.c}"></span><span style="flex:1">${a.t} · ${a.b}</span><span class="small">${a.at}</span></div>`).join('')}</section>
+  </div>${nav()}`;
+}
+
+function status(){
+  const opts=Object.keys(ST).map(k=>{const v=ST[k],on=k===S.pickSt;return `<button class="choice row" style="min-height:60px;padding:8px 14px;text-align:left;gap:12px;border-color:${on?v.dot:'#DDE3DC'};background:${on?'#fff':'#FAFBF9'}" data-a="pickSt" data-v="${k}"><span class="dot" style="width:14px;height:14px;background:${v.dot}"></span><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">${v.label}</b><span class="small">${v.desc}</span></span></button>`}).join('');
+  const timed=ST[S.pickSt].timed;
+  const times=timed?`<div class="card"><b style="font-size:14px">언제 돌아오나요?</b><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${['10분','15분','30분','60분'].map(t=>{const on=t===S.pickT;return `<button style="height:44px;border-radius:10px;border:1px solid ${on?'#18231C':'#C9D2CB'};background:${on?'#18231C':'#fff'};color:${on?'#fff':'#18231C'};font-size:14px;font-weight:700" data-a="pickT" data-v="${t}">${t}</button>`}).join('')}</div></div>`:'';
+  return `<div class="top row"><button aria-label="뒤로" data-a="go" data-v="home" style="width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px">‹</button><h1>내 상태 알리기</h1></div>
+  <div class="body"><span class="muted">지금 상태를 고르면 관리자 화면과 로봇에 바로 전달돼요</span><div style="display:flex;flex-direction:column;gap:8px">${opts}</div>${times}
+  <button class="big" style="background:#2E7D4F" data-a="applySt">${ST[S.pickSt].label}${timed?' · '+S.pickT:''} 알리기</button></div>${nav()}`;
+}
+
+function seg(on){ return `<div class="seg"><button class="${on==='call'?'on':''}" data-a="go" data-v="call">호출하기</button><button class="${on==='send'?'on':''}" data-a="go" data-v="send">보내기</button></div>`; }
+
+function call(){
+  const counts=[1,2,3].map(n=>{const on=n===S.baskets;return `<button style="height:56px;border-radius:12px;border:2px solid ${on?'#2563EB':'#C9D2CB'};background:${on?'#2563EB':'#fff'};color:${on?'#fff':'#18231C'};font-size:20px;font-weight:800" data-a="baskets" data-v="${n}">${n}개</button>`}).join('');
+  return `<div class="top"><h1>호출 · 보내기</h1>${seg('call')}</div>
+  <div class="body">
+   <div class="card"><div class="between"><b style="font-size:15px">여기로 와 주세요</b><span class="small">D구역 · GPS ±3 m</span></div>
+    ${dmap(false)}
+    <button class="sec" onclick="toast('시연: 지도에서 위치 고르기')">위치가 틀렸어요 · 지도에서 고르기</button></div>
+   <div class="card"><b style="font-size:15px">실을 바구니</b><div class="grid3">${counts}</div><span class="small">한 번에 3개까지 · 가까운 호출은 묶어서 와요</span></div>
+   <button class="big" style="background:#2563EB;font-size:19px" data-a="call">바구니 ${S.baskets}개 · 운반로봇 호출</button>
+   <span class="muted" style="text-align:center">대기장소의 D1이 바로 와요 · 예상 도착 약 ${LIVE.on?25:Math.round(PLEN/D1SPEED)}초${LIVE.on?'':' (시연)'}</span></div>${nav()}`;
+}
+
+function send(){
+  const here=S.phase==='arrived';
+  const dests=Object.keys(DEST).map(k=>{const on=k===S.dest,d=DEST[k];return `<button class="choice row" style="min-height:62px;padding:8px 14px;text-align:left;gap:12px;border-color:${on?'#2E7D4F':'#C9D2CB'}" data-a="dest" data-v="${k}"><span style="width:20px;height:20px;border-radius:50%;border:2px solid ${on?'#2E7D4F':'#C9D2CB'};display:flex;align-items:center;justify-content:center;flex:none"><span style="width:10px;height:10px;border-radius:50%;background:${on?'#2E7D4F':'transparent'}"></span></span><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">${d[0]}</b><span class="small">${d[1]}</span></span></button>`}).join('');
+  return `<div class="top"><h1>호출 · 보내기</h1>${seg('send')}</div>
+  <div class="body">
+   <div class="card"><div class="row" style="gap:12px"><div class="robot" style="background:${here?'#2E7D4F':'#9AA79F'}">${TRUCK}</div><div><b style="font-size:18px">${here?'D1이 내 앞에 있어요':'도착한 로봇이 없어요'}</b><div class="muted">${here?'방금 도착 · 배터리 55%':'먼저 [호출하기]로 로봇을 불러 주세요'}</div></div></div>
+    ${here?`<div class="grid3"><div class="stat"><span class="small">실은 바구니</span><b>${S.baskets} / 3</b></div><div class="stat"><span class="small">무게</span><b>${(S.baskets*15.2).toFixed(1)} kg</b></div><div class="stat"><span class="small">배터리</span><b>55%</b></div></div>`:''}</div>
+   <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">어디로 보낼까요?</b>${dests}</div>
+   <button class="big" style="background:${here?'#2E7D4F':'#9AA79F'};font-size:19px" data-a="send">${DEST[S.dest][2]}</button>
+   <span class="small" style="text-align:center">로봇이 출발하기 전 3초 동안 경고음이 울려요 · 로봇에서 떨어져 주세요</span></div>${nav()}`;
+}
+
+function alerts(){
+  const st=[['호출',S.stats.calls+'회'],['보낸 바구니',S.stats.sent+'개'],['작업','5h 10m'],['휴식',S.stats.rest+'분'],['식사',S.stats.meal+'분'],['자리 비움',S.stats.away+'분']];
+  return `<div class="top"><h1>알림 · 오늘 기록</h1><div class="sub">김철수 · 시연 데이터</div></div>
+  <div class="body"><div class="grid3">${st.map(s=>`<div class="card" style="padding:10px;gap:2px"><span class="small">${s[0]}</span><b style="font-size:18px">${s[1]}</b></div>`).join('')}</div>
+  <div class="card" style="gap:0"><b style="font-size:15px;margin-bottom:4px">알림</b>${S.log.map(a=>`<div class="row" style="padding:9px 0;border-bottom:1px solid #EEF1ED;align-items:flex-start"><span class="dot" style="width:8px;height:8px;margin-top:6px;background:${a.c}"></span><div style="flex:1;font-size:13px"><b>${a.t}</b><div class="muted">${a.b}</div></div><span class="small">${a.at}</span></div>`).join('')}</div></div>${nav()}`;
+}
+
+function render(){
+  const V={home,status,call,send,alerts}[S.screen];
+  document.getElementById('app').innerHTML = V();
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return;
+  const f=A[b.dataset.a]; if(!f) return;
+  if(b.dataset.a==='go' && b.dataset.v==='status') S.pickSt = S.st==='work'?'rest':S.st;
+  f(b.dataset.v); render();
+});
+render();
+if(location.protocol.startsWith('http')) livePoll();
+</script>
+</body>
+</html>
