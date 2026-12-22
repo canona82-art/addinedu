@@ -4,6 +4,7 @@
 > 교육 동기 + Pinklab 강사진과 협업해 진행한 4개 프로젝트의 코드와 시연 영상입니다.
 
 📄 **포트폴리오 PDF:** [VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf](./VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf)
+🏆 **수료 · 수상:** 과정 수료(2026.12.22, 120일 · 960시간) · 최종 프로젝트 **최우수 프로젝트상** (감귤수확로봇) → [수료증_수상](#수료증--수상)
 
 | # | 프로젝트 | 핵심 기술 | 코드 | 영상 |
 |---|---|---|---|---|
@@ -16,6 +17,7 @@
 .
 ├── README.md
 ├── VLA_모방학습_기반_Physical_AI_엔지니어_양성과정_포트폴리오.pdf
+├── 수료증_수상/      수료증.jpg, 최우수프로젝트상.jpg
 ├── src/
 │   ├── 1. IOT/            parking.h, smart_parking.cpp, TCP_RFID.ino
 │   ├── 2. DEEPLEARNING/   gait_analyzer.py, inference_ovr_gait.py, webcam_gait_analysis.py
@@ -178,6 +180,8 @@ python3 cleaning_runner.py wall_path.yaml            # --loops 2, --no-led
 
 ## 4. 농업 로봇 · 감귤 과수원 운반로봇 2대 관제
 
+> 🏆 최종 프로젝트 발표회 **최우수 프로젝트상** 수상 (2026.12.22, [수료증 · 수상](#수료증--수상))
+
 감귤 수확·선별 로봇 팀 프로젝트(5인) 중 **관제 UI · 작업자 앱 · 운반로봇 2대(Vic Pinky)의 자율주행과 관제**를 맡았습니다. 관리자 화면에서 [배정 전송]을 누르면 두 로봇이 차례로 대기장소로 이동하고, 작업자가 휴대폰 앱으로 호출하면 D1이 와서 바구니를 싣고 선별장까지 자율주행합니다.
 
 **환경:** PC(Ubuntu 24.04, ROS 2 Jazzy, Nav2 × 2) + 로봇 2대(Raspberry Pi 5, ZLAC 모터, RPLIDAR C1), 관제 서버 `fleet_manager.py`(HTTP 8090), 관리자 `manager.html` · 작업자 `worker.html`
@@ -199,6 +203,23 @@ python3 cleaning_runner.py wall_path.yaml            # --loops 2, --no-led
 | 2대 배정 때 충전소에서 실패 | 옆 로봇·벽 때문에 틀 공간 없음 | D1 직진, D2는 넓은 곳에서 옆 이동 |
 
 설치·실행 순서, API, 좌표는 [src/4. orchard-robot-fleet/README.md](./src/4.%20orchard-robot-fleet/README.md)에 정리했습니다.
+
+---
+
+## 수료증 · 수상
+
+| 구분 | 내용 |
+|---|---|
+| 교육과정 | (산대특) ROS2 · VLA 기반 Physical AI 로봇&자율주행 SW개발 부트캠프 (응용SW엔지니어링) |
+| 교육기관 · 기간 | 애드인에듀 아카데미 구로가산센터 · 2026.06.25 – 2026.12.22 (120일 / 960시간) |
+| 수료 | 국민내일배움카드 훈련과정 수료 (2026.12.22) |
+| 수상 | **최우수 프로젝트상** · 감귤수확로봇(자동 과수 작업 시스템), 5인 팀 (위 4번 프로젝트) |
+
+<p>
+  <img src="./수료증_수상/수료증.jpg" alt="수료증" width="380">
+  &nbsp;
+  <img src="./수료증_수상/최우수프로젝트상.jpg" alt="최우수 프로젝트상" width="380">
+</p>
 
 ---
 
